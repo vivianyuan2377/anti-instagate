@@ -25,11 +25,11 @@ Once unlocked, you get **3 minutes** of Instagram access. At `0:00` (or whenever
 
 ## Choose Your Setup Guide
 
-| Device | Method | Works in Incognito / Private? | Guide |
-| --- | --- | --- | --- |
-| **💻 Laptop** *(macOS, Windows, Linux)* | Local system-wide PAC proxy (`127.0.0.1`) | Yes — automatically across all browsers | **[Open Laptop Setup →](docs/LAPTOP.md)** |
-| **📱 Phone** *(iPhone Safari & Android)* | Standalone mobile userscript (Wi-Fi & 5G/LTE) | Yes — enable Private Browsing on the extension | **[Open Phone Setup →](docs/PHONE.md)** |
-| **📊 Google Sheet** *(Optional, shared across devices)* | Blank template + private Apps Script webhook | Syncs answers from both laptop & phone | **[Open Quiz Queue Guide →](docs/QUIZ_QUEUE.md)** |
+| Device | Method | Guide |
+| --- | --- | --- |
+| **💻 Laptop** *(macOS, Windows, Linux)* | Local system-wide PAC proxy (`127.0.0.1`) | **[Open Laptop Setup →](docs/LAPTOP.md)** |
+| **📱 Phone** *(iPhone Safari & Android)* | Standalone mobile userscript (Wi-Fi & 5G/LTE) | **[Open Phone Setup →](docs/PHONE.md)** |
+| **📊 Google Sheet** *(Optional, shared across devices)* | Blank template + private Apps Script webhook | **[Open Quiz Queue Guide →](docs/QUIZ_QUEUE.md)** |
 
 ---
 
