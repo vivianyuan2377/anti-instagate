@@ -1,5 +1,6 @@
 <h1 align="center">Instagram Gate</h1>
 
+<h3 align="center">To more intentional, productive screentime!</h3>
 <p align="center">
   A 100% local, privacy-preserving mindful friction gate for <code>instagram.com</code> — for <b>laptops</b> and <b>phones</b>, including <b>Incognito / Private browsing</b>.
 </p>
