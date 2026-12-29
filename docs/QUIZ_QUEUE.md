@@ -9,6 +9,8 @@
 
 ---
 
+Stay on track with your learning goals while scrolling. For my personal use, I have a Google Sheet connected to a Claude repeated task that generates quiz questions on the articles/blogs I've read. When I type my answer, it uploads the same sheet that Claude reads and generates from. The Claude task is set to run on an Anki-like retrieval schedule!
+
 Connect your own Google Sheet so Instagram Gate asks **1 unanswered question** from your `Quiz Queue` tab alongside the 100-word statement, and writes your answer directly into **Column E (`YOUR ANSWER`)** before unlocking.
 
 Your **laptop and phone** can share the exact same sheet and webhook — answering `Q001` on your phone immediately advances your laptop to `Q002`.
