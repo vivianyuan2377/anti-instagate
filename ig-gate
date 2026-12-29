@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_DIR="${IG_GATE_CONFIG_DIR:-$HOME/.config/instagram-gate}"
+LOGS_FILE="$CONFIG_DIR/logs/gate.log"
+SERVICES_FILE="$CONFIG_DIR/configured_services.txt"
+PLIST_LABEL="com.local.instagram-gate"
+PLIST_PATH="$HOME/Library/LaunchAgents/${PLIST_LABEL}.plist"
+WEB_PORT="${IG_GATE_WEB_PORT:-8765}"
+PAC_URL="http://127.0.0.1:${WEB_PORT}/proxy.pac"
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  install)
+    exec "$PROJECT_DIR/install.sh" "$@"
+    ;;
+  uninstall)
+    exec "$PROJECT_DIR/uninstall.sh" "$@"
+    ;;
+  renew-cert)
+    exec "$PROJECT_DIR/install.sh" --renew-cert "$@"
+    ;;
+  setup-quiz)
+    exec python3 "$PROJECT_DIR/setup_quiz.py" setup "$@"
+    ;;
+  test-quiz)
+    exec python3 "$PROJECT_DIR/setup_quiz.py" test "$@"
+    ;;
+  open)
+    open "http://127.0.0.1:${WEB_PORT}/"
+    ;;
+  lock)
+    curl -sf -X POST -H "Origin: http://127.0.0.1:${WEB_PORT}" "http://127.0.0.1:${WEB_PORT}/api/lock" >/dev/null
+    echo "Instagram is now LOCKED."
+    ;;
+  status)
+    if STATUS_JSON="$(curl -sf "http://127.0.0.1:${WEB_PORT}/api/status" 2>/dev/null)"; then
+      python3 - "$STATUS_JSON" "$WEB_PORT" <<'PY'
+import json, sys
+data = json.loads(sys.argv[1])
+web_port = sys.argv[2]
+locked = data["locked"]
+rem = int(round(data["remaining_seconds"]))
+m, s = divmod(rem, 60)
+state_str = "LOCKED" if locked else f"UNLOCKED ({m}:{s:02d} remaining)"
+mode_str = "In-tab TLS redirect (Instagram-only cert)" if data["ca_enabled"] else "Fallback popup (--no-ca)"
+print(f"Daemon:        RUNNING (http://127.0.0.1:{web_port})")
+print(f"State:         {state_str}")
+print(f"Mode:          {mode_str}")
+print(f"Statement:     {data['word_count']} words ({'default' if data['is_default_statement'] else 'custom'})")
+quiz = data.get("quiz") or {}
+if quiz.get("enabled"):
+    q_state = "CONNECTED (write-back active)" if quiz.get("write_configured") else "READ-ONLY (run ./ig-gate setup-quiz)"
+    print(f"Quiz Queue:    {q_state}")
+    lw = quiz.get("last_write")
+    if lw and lw.get("question_id"):
+        print(f"Last saved:    {lw['question_id']} -> {lw.get('cell', 'Column E')}")
+print(f"Sessions:      {data['sessions_today']} today")
+PY
+    else
+      echo "Daemon:        STOPPED (not listening on 127.0.0.1:${WEB_PORT})"
+    fi
+    ;;
+  stop)
+    echo "Stopping Instagram Gate and disabling system PAC..."
+    sudo -v
+    while IFS= read -r svc; do
+      [[ -z "$svc" || "$svc" == "An asterisk"* || "$svc" == \** ]] && continue
+      info="$(networksetup -getautoproxyurl "$svc" 2>/dev/null || true)"
+      if echo "$info" | grep -q "$PAC_URL"; then
+        sudo networksetup -setautoproxystate "$svc" off 2>/dev/null || true
+        echo "  Disabled PAC on: $svc"
+      fi
+    done < <(networksetup -listallnetworkservices)
+    launchctl bootout "gui/$(id -u)" "$PLIST_PATH" 2>/dev/null || true
+    echo "Instagram Gate stopped."
+    ;;
+  start)
+    if [[ ! -f "$PLIST_PATH" ]]; then
+      echo "Not installed yet. Run: $PROJECT_DIR/ig-gate install" >&2
+      exit 1
+    fi
+    echo "Starting Instagram Gate and enabling system PAC..."
+    sudo -v
+    launchctl bootstrap "gui/$(id -u)" "$PLIST_PATH" 2>/dev/null || true
+    for _ in $(seq 1 20); do
+      curl -sf "http://127.0.0.1:${WEB_PORT}/api/status" >/dev/null 2>&1 && break
+      sleep 0.2
+    done
+    while IFS= read -r svc; do
+      [[ -z "$svc" || "$svc" == "An asterisk"* || "$svc" == \** ]] && continue
+      sudo networksetup -setautoproxyurl "$svc" "$PAC_URL" 2>/dev/null || true
+      sudo networksetup -setautoproxystate "$svc" on 2>/dev/null || true
+      echo "  Enabled PAC on: $svc"
+    done < <(networksetup -listallnetworkservices)
+    echo "Instagram Gate started."
+    ;;
+  logs)
+    tail -n 60 -f "$LOGS_FILE"
+    ;;
+  run-dev)
+    exec python3 "$PROJECT_DIR/gate_server.py" --verbose "$@"
+    ;;
+  *)
+    cat <<EOF
+Instagram Gate CLI
+
+Usage: ./ig-gate <command>
+
+Commands:
+  install [--no-ca]     Install LaunchAgent, PAC proxy, and Instagram-only cert
+  setup-quiz            Connect Google Apps Script so quiz answers write to your Sheet
+  test-quiz             Test reading Quiz Queue and preview the next question
+  uninstall [--purge]   Remove LaunchAgent, PAC proxy, and Keychain cert
+  status                Show daemon & lock/countdown status
+  open                  Open the typing gate UI (http://127.0.0.1:${WEB_PORT}/)
+  lock                  Immediately lock Instagram & kill active connections
+  start                 Re-start daemon & re-enable PAC proxy
+  stop                  Temporarily stop daemon & disable PAC proxy
+  renew-cert            Regenerate the 365-day Instagram-only certificate
+  logs                  Tail daemon logs
+  run-dev               Run server in foreground with verbose logs
+EOF
+    ;;
+esac

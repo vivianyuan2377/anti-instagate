@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Local secrets, certificates, configs, and logs (never commit!)
+*.key
+*.crt
+*.pem
+*.csr
+*.srl
+*.log
+.env
+config.json
+InstagramGate.ready.gs
+configured_services.txt
+ca_sha1.txt

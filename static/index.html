@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instagram Gate</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">IG</span>
+        <div>
+          <h1>Instagram Gate</h1>
+          <p class="brand-sub">System-wide mindful friction &middot; Normal &amp; Incognito</p>
+        </div>
+      </div>
+      <div class="status-cluster">
+        <span id="sessionsBadge" class="pill pill-muted">0 sessions today</span>
+        <span id="statusPill" class="pill pill-locked">
+          <span class="dot"></span>
+          <span id="statusLabel">Locked</span>
+        </span>
+      </div>
+    </header>
+
+    <main>
+      <!-- LOCKED VIEW: Step 1 (100-Word Statement) + Step 2 (Quiz Queue Question) -->
+      <section id="lockedView" class="panel" aria-label="Instagram unlock gate">
+        <div class="panel-head">
+          <h2>Complete both steps manually to unlock Instagram</h2>
+          <p class="lead">
+            Type your 100-word statement and answer one question from your <strong>Quiz Queue</strong> sheet.
+            Your answer is written directly to Column E, unlocking Instagram system-wide for
+            <strong id="durationLabel">3 minutes</strong> (including Incognito &amp; Private windows).
+          </p>
+        </div>
+
+        <!-- STEP 1: 100-Word Statement -->
+        <div class="step-block">
+          <div class="step-header">
+            <div class="step-title-row">
+              <span class="step-num">Step 1</span>
+              <h3>Type your 100-word statement</h3>
+            </div>
+            <span id="step1Pill" class="pill pill-muted">0 / 100 words</span>
+          </div>
+
+          <div class="metrics" aria-live="polite">
+            <div class="metric">
+              <span class="metric-label">Words</span>
+              <span id="wordProgress" class="metric-value">0 / 100</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Accuracy</span>
+              <span id="accuracyValue" class="metric-value">100%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Speed</span>
+              <span id="wpmValue" class="metric-value">&mdash;</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Elapsed</span>
+              <span id="elapsedValue" class="metric-value">0:00</span>
+            </div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div id="typingProgressBar" class="progress-fill"></div>
+          </div>
+
+          <div id="typingStage" class="typing-stage" tabindex="0" role="group" aria-label="100-word statement typing area">
+            <div id="focusOverlay" class="focus-hint hidden">Click here to resume typing statement</div>
+            <div id="statementDisplay" class="statement-display" aria-hidden="true"></div>
+            <textarea
+              id="typingInput"
+              class="sr-input"
+              aria-label="Type the 100-word statement here"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              data-gramm="false"
+              data-gramm_editor="false"
+              data-enable-grammarly="false"
+            ></textarea>
+          </div>
+
+          <div id="typingFeedback" class="feedback hidden" role="alert"></div>
+
+          <div class="step-subfooter">
+            <span class="hint-text">
+              Manual typing only &middot; Paste &amp; drag-drop disabled &middot; <kbd>Esc</kbd> to restart statement
+            </span>
+            <button id="restartBtn" type="button" class="btn btn-ghost btn-sm">Restart Statement</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: Quiz Queue Question -->
+        <div id="quizSection" class="step-block quiz-block">
+          <div class="step-header">
+            <div class="step-title-row">
+              <span class="step-num">Step 2</span>
+              <h3>Answer 1 Quiz Queue question</h3>
+            </div>
+            <div class="step-right-pills">
+              <a id="sheetLink" href="#" target="_blank" rel="noopener noreferrer" class="pill pill-link">
+                Quiz Queue Sheet &#8599;
+              </a>
+              <span id="step2Pill" class="pill pill-muted">Loading&hellip;</span>
+            </div>
+          </div>
+
+          <div id="quizSetupNotice" class="feedback warn hidden" role="status">
+            <strong>Write-back not linked yet:</strong> run <code>./ig-gate setup-quiz</code> in your terminal
+            (takes ~60 seconds) to connect Apps Script so your answer saves into Column E on the sheet.
+          </div>
+
+          <div id="quizLoadErrorBox" class="quiz-state-card error hidden">
+            <p id="quizLoadErrorText">Could not load your Quiz Queue from Google Sheets.</p>
+            <button id="retryQuizBtn" type="button" class="btn btn-ghost btn-sm">Retry Loading Question</button>
+          </div>
+
+          <div id="quizEmptyBox" class="quiz-state-card success hidden">
+            <p>
+              <strong>Quiz Queue cleared!</strong> Every question on your sheet already has an answer
+              awaiting morning grading. Finish Step 1 above to unlock Instagram.
+            </p>
+          </div>
+
+          <div id="quizQuestionBox" class="quiz-card hidden">
+            <div class="quiz-meta-row">
+              <span id="quizIdBadge" class="meta-chip chip-id">Q001</span>
+              <span id="quizStatusBadge" class="meta-chip">Learning</span>
+              <span id="quizBoxBadge" class="meta-chip">Box 0</span>
+              <span id="quizDueBadge" class="meta-chip">Due &mdash;</span>
+              <span id="quizQueueCountBadge" class="meta-chip chip-muted">&mdash; unanswered</span>
+            </div>
+            <div id="quizSourceLine" class="quiz-source"></div>
+            <div id="quizQuestionText" class="quiz-question-text"></div>
+
+            <label for="quizAnswerInput" class="answer-label">
+              Your answer <span class="hint-text">(written to Column E &middot; manual typing only, min 10 words)</span>
+            </label>
+            <textarea
+              id="quizAnswerInput"
+              class="quiz-answer-input"
+              rows="5"
+              placeholder="Type your answer by hand here (multi-line is fine, e.g. (a) ... (b) ...). Paste is disabled."
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="true"
+            ></textarea>
+            <div class="answer-meta-row">
+              <span id="answerProgressText" class="hint-text">0 / 10+ words &middot; 0 / 40+ chars</span>
+              <span id="answerTargetCell" class="hint-text">Will save to Quiz Queue &rarr; Column E</span>
+            </div>
+          </div>
+
+          <div id="quizFeedback" class="feedback hidden" role="alert"></div>
+        </div>
+
+        <div class="stage-footer">
+          <span id="submitReadinessHint" class="hint-text">
+            Complete Step 1 &amp; Step 2 to unlock Instagram.
+          </span>
+          <div class="stage-actions">
+            <button id="unlockBtn" type="button" class="btn btn-primary" disabled>
+              Save Answer &amp; Unlock for 3:00
+            </button>
+          </div>
+        </div>
+
+        <div class="locked-note">
+          <span class="lock-icon" aria-hidden="true">&#128274;</span>
+          <span>
+            Statement customization is locked right now. Unlock Instagram first to edit your 100-word statement.
+          </span>
+        </div>
+      </section>
+
+      <!-- UNLOCKED VIEW: Live Countdown + Unlock-Only Statement Editor -->
+      <section id="unlockedView" class="panel hidden" aria-label="Unlocked session">
+        <div class="countdown-hero">
+          <span class="eyebrow">Instagram Unlocked</span>
+          <div id="countdownClock" class="countdown-clock">3:00</div>
+          <div class="countdown-track" aria-hidden="true">
+            <div id="countdownBar" class="countdown-fill"></div>
+          </div>
+          <p id="lastWriteBanner" class="last-write-banner hidden"></p>
+          <p class="lead">
+            Active across all browsers &amp; Incognito windows. When this timer hits 0:00,
+            open Instagram connections close immediately.
+          </p>
+          <div class="hero-actions">
+            <a id="openInstagramBtn" href="https://www.instagram.com/" class="btn btn-primary">
+              Open Instagram &rarr;
+            </a>
+            <button id="lockNowBtn" type="button" class="btn btn-danger">
+              Lock Now
+            </button>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="editor-section">
+          <div class="editor-head">
+            <div>
+              <h3>Customize your 100-word statement</h3>
+              <p class="hint-text">
+                Editable only while unlocked. Must be at least 100 words using standard keyboard characters.
+              </p>
+            </div>
+            <span id="editorWordCount" class="pill pill-muted">100 / 100+ words</span>
+          </div>
+
+          <textarea
+            id="statementEditor"
+            class="statement-editor"
+            rows="6"
+            placeholder="Write at least 100 words..."
+            spellcheck="true"
+          ></textarea>
+
+          <div id="editorFeedback" class="feedback hidden" role="status"></div>
+
+          <div class="editor-actions">
+            <button id="resetStatementBtn" type="button" class="btn btn-ghost">
+              Reset to Default
+            </button>
+            <button id="saveStatementBtn" type="button" class="btn btn-primary">
+              Save Statement
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span id="modeBadge">Checking local proxy status&hellip;</span>
+      <span>100% local &middot; Zero TLS inspection while unlocked</span>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
